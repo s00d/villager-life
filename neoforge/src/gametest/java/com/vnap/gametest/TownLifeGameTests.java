@@ -211,6 +211,20 @@ public final class TownLifeGameTests {
 			letter |= stack.is(Items.WRITTEN_BOOK) && stack.has(DataComponents.WRITTEN_BOOK_CONTENT);
 		}
 		Checks.assertTrue(helper, letter, "a letter in hand");
+		// a read letter goes back into the box and a clean book comes out; a book the player wrote is not a letter
+		ItemStack read = Letters.write("Anna", "birth", "Tim", "Bob");
+		read.setCount(3);
+		ItemStack own = new ItemStack(Items.WRITTEN_BOOK);
+		own.set(DataComponents.WRITTEN_BOOK_CONTENT, new net.minecraft.world.item.component.WrittenBookContent(
+				net.minecraft.server.network.Filterable.passThrough("My notes"), "Tester", 0, java.util.List.of(), true));
+		Checks.assertTrue(helper, Letters.isLetter(read) && !Letters.isLetter(own), "a villager's letter is told from a player's book");
+		player.setItemInHand(InteractionHand.MAIN_HAND, read);
+		helper.useBlock(new BlockPos(10, 2, 10), player);
+		ItemStack back = player.getItemInHand(InteractionHand.MAIN_HAND);
+		Checks.assertTrue(helper, back.is(Items.BOOK) && back.getCount() == 3, "three letters in the box, three clean books back: " + back);
+		player.setItemInHand(InteractionHand.MAIN_HAND, own);
+		helper.useBlock(new BlockPos(10, 2, 10), player);
+		Checks.assertTrue(helper, player.getItemInHand(InteractionHand.MAIN_HAND).is(Items.WRITTEN_BOOK), "the player's own book stays as it is");
 		helper.succeed();
 	}
 

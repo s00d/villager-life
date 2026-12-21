@@ -201,6 +201,35 @@ public class DetailsGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * A word with the keeper away from the counter keeps the stall's window open: the stall is open with the keeper up
+	 * to AT_COUNTER off it, and the window shut the tick it opened when the player stood further than 8 from the counter.
+	 */
+	@GameTest(template = "workshop_platform")
+	public static void theStallsWindowStaysOpenByItsKeeper(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos bell = helper.absolutePos(SITE.offset(-10, 0, -4));
+		BlockPos counter = helper.absolutePos(SITE.offset(-10, 0, 0));
+		Shops.Shop shop = stall(helper, bell, counter);
+		Villager keeper = Shops.keeper(level, shop);
+		net.minecraft.world.entity.player.Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+		if (keeper == null) {
+			Checks.fail(helper, "the test's stall has its keeper");
+			return;
+		}
+		com.vnap.Mc.snap(keeper, net.minecraft.world.phys.Vec3.atBottomCenterOf(counter.south(7)));
+		com.vnap.Mc.snap(player, net.minecraft.world.phys.Vec3.atBottomCenterOf(counter.south(11)));
+		Checks.assertTrue(helper, Shops.open(level, shop), "the keeper 7 off the counter keeps the stall open");
+		Checks.assertTrue(helper, com.vnap.village.market.ShopMenu.reaches(level, shop, player), "the player 11 off the counter, 4 off the keeper, keeps its window");
+		com.vnap.Mc.snap(keeper, net.minecraft.world.phys.Vec3.atBottomCenterOf(counter.south()));
+		Checks.assertFalse(helper, com.vnap.village.market.ShopMenu.reaches(level, shop, player), "away from both counter and keeper the window shuts");
+		com.vnap.Mc.snap(player, net.minecraft.world.phys.Vec3.atBottomCenterOf(counter.south(3)));
+		Checks.assertTrue(helper, com.vnap.village.market.ShopMenu.reaches(level, shop, player), "by the counter it stays");
+		keeper.discard();
+		close(level, shop);
+		helper.succeed();
+	}
+
 	/** The pot simmers while the wife cooks (its lid up), then goes quiet; the bell over a door rings when a player opens it. */
 	@GameTest(template = "workshop_platform", timeoutTicks = 600)
 	public static void thePotSimmersAndTheDoorBellRings(GameTestHelper helper) {

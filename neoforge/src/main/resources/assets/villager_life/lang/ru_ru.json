@@ -6951,5 +6951,6 @@
   "spire.villager_life.writ.ahead": "Зодчие услышали вас. Шпиль поднимается впереди.",
   "spire.villager_life.writ.near_spire": "Рядом уже стоит Шпиль. Свиток молчит.",
   "spire.villager_life.writ.no_room": "Здесь нет ровной земли для Шпиля. Встаньте на открытом месте и смотрите туда.",
-  "spire.villager_life.writ.not_here": "Свиток молчит: Шпиль поднимается только под открытым небом."
+  "spire.villager_life.writ.not_here": "Свиток молчит: Шпиль поднимается только под открытым небом.",
+  "post.villager_life.recycled": "Письма ушли в ящик: взамен чистые книги"
 }

@@ -6951,5 +6951,6 @@
   "spire.villager_life.writ.ahead": "The Builders heard you. The Spire rises ahead of you.",
   "spire.villager_life.writ.near_spire": "A spire already stands near here. The writ stays silent.",
   "spire.villager_life.writ.no_room": "No flat ground for the Spire here. Try open land, looking toward it.",
-  "spire.villager_life.writ.not_here": "The writ stays silent here: the Spire rises only under an open sky."
+  "spire.villager_life.writ.not_here": "The writ stays silent here: the Spire rises only under an open sky.",
+  "post.villager_life.recycled": "The letters go back into the box: clean books for you"
 }
