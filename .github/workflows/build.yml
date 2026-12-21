@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      # seven jobs at once fetching the same dependencies got 429 Too Many Requests from Maven Central (21.12.2026)
+      max-parallel: 3
       matrix:
         mc: ['1.21.1', '1.21.4', '1.21.8', '1.21.11', '26.1.2', '26.2', '26.3']
     steps:
