@@ -72,7 +72,8 @@ jobs:
       # The notes are the CHANGELOG section of this version
       - name: Release notes
         run: |
-          rm -f dist/*-sources.jar
+          # the artifacts keep each node's folder (<mc>[-loader]/build/libs): the voice jars up to dist/, the rest stays
+          find dist -mindepth 2 -type f \( -name 'villager-life*-en.jar' -o -name 'villager-life*-ru.jar' \) -exec mv -t dist {} +
           awk -v v="$GITHUB_REF_NAME" '/^## \[/{on=index($0,"["v"]")>0;next} on' CHANGELOG.md > notes.md
           test -s notes.md
 
@@ -106,11 +107,12 @@ jobs:
       - name: Jars and notes
         id: jars
         run: |
+          find dist -mindepth 2 -type f \( -name 'villager-life*-en.jar' -o -name 'villager-life*-ru.jar' \) -exec mv -t dist {} +
           prefix=villager-life-
           [ "${{ matrix.loader }}" = neoforge ] || prefix="villager-life-${{ matrix.loader }}-"
           base="dist/${prefix}${GITHUB_REF_NAME}+${{ matrix.mc }}"
           ls "${base}-en.jar"
-          { echo 'files<<EOF'; echo "${base}-en.jar"; ls "${base}"-*.jar | grep -v -e '-en\.jar$' -e '-sources\.jar$'; echo EOF; } >> "$GITHUB_OUTPUT"
+          { echo 'files<<EOF'; echo "${base}-en.jar"; ls "${base}"-*.jar | grep -v -e '-en\.jar$'; echo EOF; } >> "$GITHUB_OUTPUT"
           awk -v v="$GITHUB_REF_NAME" '/^## \[/{on=index($0,"["v"]")>0;next} on' CHANGELOG.md > notes.md
           test -s notes.md
 
