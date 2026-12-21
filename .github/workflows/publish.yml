@@ -1,0 +1,68 @@
+name: Publish
+
+# Sends a GitHub release's jars to Modrinth and CurseForge: a version per Minecraft version, loader and voice (one jar a
+# request: two jars of ~285 MB in one got 413 Payload Too Large from Modrinth). build.yml starts it after a release;
+# by hand for a tag and the sites still missing it (a site that has the version already must be left out: CurseForge
+# takes the same file again as a new one). Needs the repository's variables MODRINTH_ID and CURSEFORGE_ID and secrets
+# MODRINTH_TOKEN and CURSEFORGE_TOKEN.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, e.g. 1.2.0
+        required: true
+      sites:
+        description: 'Where to: both, modrinth or curseforge'
+        required: true
+        default: both
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        mc: ['1.21.1', '1.21.4', '1.21.8', '1.21.11', '26.1.2', '26.2', '26.3']
+        loader: [neoforge, forge, fabric]
+        voice: [en, ru]
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      SITES: ${{ inputs.sites || 'both' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.event.release.tag_name }}
+
+      - name: The jar and the notes
+        id: jar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prefix=villager-life-
+          [ "${{ matrix.loader }}" = neoforge ] || prefix="villager-life-${{ matrix.loader }}-"
+          file="${prefix}${TAG}+${{ matrix.mc }}-${{ matrix.voice }}.jar"
+          gh release download "$TAG" -p "$file" -D dist
+          echo "file=dist/$file" >> "$GITHUB_OUTPUT"
+          awk -v v="$TAG" '/^## \[/{on=index($0,"["v"]")>0;next} on' CHANGELOG.md > notes.md
+          test -s notes.md
+          voice=English; [ "${{ matrix.voice }}" = ru ] && voice=Russian
+          echo "voice=$voice" >> "$GITHUB_OUTPUT"
+
+      - uses: Kir-Antipov/mc-publish@v3.3.2
+        with:
+          modrinth-id: ${{ vars.MODRINTH_ID }}
+          modrinth-token: ${{ (env.SITES == 'both' || env.SITES == 'modrinth') && secrets.MODRINTH_TOKEN || '' }}
+          curseforge-id: ${{ vars.CURSEFORGE_ID }}
+          curseforge-token: ${{ (env.SITES == 'both' || env.SITES == 'curseforge') && secrets.CURSEFORGE_TOKEN || '' }}
+          files: ${{ steps.jar.outputs.file }}
+          name: Villager Life ${{ env.TAG }} (${{ matrix.loader }} ${{ matrix.mc }}, ${{ steps.jar.outputs.voice }} voice)
+          version: ${{ env.TAG }}+${{ matrix.mc }}-${{ matrix.loader }}-${{ matrix.voice }}
+          version-type: release
+          changelog-file: notes.md
+          loaders: ${{ matrix.loader }}
+          game-versions: ${{ matrix.mc }}
+          dependencies: ${{ matrix.loader == 'fabric' && 'fabric-api(required)' || '' }}
