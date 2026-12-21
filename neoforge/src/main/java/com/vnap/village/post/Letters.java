@@ -32,6 +32,17 @@ public final class Letters {
 		return book;
 	}
 
+	/** A villager's letter (its title "✉ name", as {@link #write} signs it), not a book a player wrote. */
+	public static boolean isLetter(ItemStack stack) {
+		WrittenBookContent content = stack.is(Items.WRITTEN_BOOK) ? stack.get(DataComponents.WRITTEN_BOOK_CONTENT) : null;
+		return content != null && content.title().raw().startsWith("✉ ");
+	}
+
+	/** Read letters go back into a mailbox: the stack of them becomes as many clean books. */
+	public static ItemStack recycle(ItemStack letters) {
+		return new ItemStack(Items.BOOK, letters.getCount());
+	}
+
 	public static void to(ServerLevel level, UUID player, String from, String kind, Object... args) {
 		Post.send(level, player, write(from, kind, args));
 	}

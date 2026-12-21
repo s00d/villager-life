@@ -46,6 +46,8 @@ public final class ShopMenu extends AbstractContainerMenu {
 	public static final int SELL_TILL = 3;
 	public static final int SELL_FULL = 4;
 	public static final int SELL_BUDGET = 5;
+	/** How near (squared) the player keeps to the counter or the keeper for the window to stay open. */
+	static final double REACH = 64.0;
 
 	private final SimpleContainer sell = new SimpleContainer(1) {
 		@Override
@@ -284,7 +286,19 @@ public final class ShopMenu extends AbstractContainerMenu {
 		ServerLevel server = level;
 		if (server == null) return true;
 		Shops.Shop shop = shop();
-		return shop != null && Shops.open(server, shop) && player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(counter)) <= 64.0;
+		return shop != null && Shops.open(server, shop) && reaches(server, shop, player);
+	}
+
+	/**
+	 * The player is by the stall: by its counter, or by its keeper. A word with the keeper opens the window, and the
+	 * stall stays open with the keeper up to {@link Shops#AT_COUNTER} off the counter: by the counter alone the window
+	 * shut the tick it opened when the player spoke to a keeper standing away from it.
+	 */
+	public static boolean reaches(ServerLevel level, Shops.Shop shop, Player player) {
+		BlockPos at = shop.counter;
+		if (at != null && player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(at)) <= REACH) return true;
+		Villager keeper = Shops.keeper(level, shop);
+		return keeper != null && player.distanceToSqr(keeper) <= REACH;
 	}
 
 	@Override

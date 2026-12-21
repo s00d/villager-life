@@ -1,12 +1,16 @@
 package com.vnap.block.town;
 
 import com.mojang.serialization.MapCodec;
+import com.vnap.village.post.Letters;
 import com.vnap.village.post.Post;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+//? if <1.21.2
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -71,6 +75,21 @@ public final class MailboxBlock extends HorizontalDirectionalBlock {
 			Post.own(server, player, pos);
 			com.vnap.Mc.say(player, Component.translatable("post.villager_life.yours"), true);
 		}
+	}
+
+	/** A read letter in hand goes back into any mailbox, and a clean book comes out for each. */
+	@Override
+	//? if >=1.21.2 {
+	/*protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+	*///?} else
+	protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+											  BlockHitResult hit) {
+		if (!Letters.isLetter(stack)) return com.vnap.Mc.passToBlock();
+		if (!level.isClientSide()) {
+			player.setItemInHand(hand, Letters.recycle(stack));
+			com.vnap.Mc.say(player, Component.translatable("post.villager_life.recycled"), true);
+		}
+		return com.vnap.Mc.itemSuccess(level.isClientSide());
 	}
 
 	@Override

@@ -3,13 +3,18 @@
 All notable changes to Villager Life. Versions follow [Semantic Versioning](https://semver.org/);
 each Minecraft version has a jar per voice language: `villager-life-<version>+<minecraft>-<en|ru>.jar`.
 
-## [Unreleased]
+## [1.2.0] — 2026-12-21
 
 **Fabric.** The mod runs on Fabric (with Fabric API) as well as NeoForge and Forge, on every Minecraft version:
 1.21.1, 1.21.4, 1.21.8, 1.21.11, 26.1.2, 26.2 and 26.3, its own jar
 `villager-life-fabric-<version>+<minecraft>-<en|ru>.jar`. JEI and EMI (1.21.1) show the mod's recipes there too.
 
+Added:
+- Read letters go back into a mailbox: use a villager's letter on any mailbox and get a clean book for each.
+
 Fixed:
+- The stall's window no longer shuts the moment it opens when the player talks to the shopkeeper away from the
+  counter: it stays open while the player is by the counter or by the keeper.
 - A homeless villager looks for a room among the town's built houses only: a reserved plot could push the real house
   out of the nearest few, and the villager stayed outside.
 - Two holders of the same chunk no longer release it for each other (Forge from 1.21.5).

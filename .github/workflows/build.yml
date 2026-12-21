@@ -4,7 +4,7 @@ name: Build
 # (Stonecutter nodes in neoforge/versions: <mc> for NeoForge, <mc>-forge for Forge, <mc>-fabric for Fabric), and uploads
 # a jar per loader and voice (villager-life[-forge|-fabric]-<version>+<mc>-<lang>.jar, one per folder of sounds/voice:
 # see neoforge/build.gradle). A pushed version tag (1.0.0, matching mod_version) publishes the jars as a GitHub release
-# of that name. Only the jars are built here: GameTests, ErrorProne, NullAway and SpotBugs run locally (tools/dev/gts.sh,
+# of that name and publishes them to Modrinth and CurseForge (job publish). Only the jars are built here: GameTests, ErrorProne, NullAway and SpotBugs run locally (tools/dev/gts.sh,
 # gradle build), not here.
 on:
   push:
@@ -79,3 +79,50 @@ jobs:
           files: dist/*.jar
           body_path: notes.md
           make_latest: true
+
+  # A version tag also publishes to Modrinth and CurseForge: a version per Minecraft version and loader, its jars the
+  # voices (English first, the primary file). Needs the repository's variables MODRINTH_ID and CURSEFORGE_ID (the
+  # projects' ids) and secrets MODRINTH_TOKEN and CURSEFORGE_TOKEN; a site with no id is skipped.
+  publish:
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        mc: ['1.21.1', '1.21.4', '1.21.8', '1.21.11', '26.1.2', '26.2', '26.3']
+        loader: [neoforge, forge, fabric]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: villager-life-${{ matrix.mc }}
+          path: dist
+
+      - name: Jars and notes
+        id: jars
+        run: |
+          prefix=villager-life-
+          [ "${{ matrix.loader }}" = neoforge ] || prefix="villager-life-${{ matrix.loader }}-"
+          base="dist/${prefix}${GITHUB_REF_NAME}+${{ matrix.mc }}"
+          ls "${base}-en.jar"
+          { echo 'files<<EOF'; echo "${base}-en.jar"; ls "${base}"-*.jar | grep -v -e '-en\.jar$' -e '-sources\.jar$'; echo EOF; } >> "$GITHUB_OUTPUT"
+          awk -v v="$GITHUB_REF_NAME" '/^## \[/{on=index($0,"["v"]")>0;next} on' CHANGELOG.md > notes.md
+          test -s notes.md
+
+      - uses: Kir-Antipov/mc-publish@v3.3.2
+        with:
+          modrinth-id: ${{ vars.MODRINTH_ID }}
+          modrinth-token: ${{ vars.MODRINTH_ID && secrets.MODRINTH_TOKEN || '' }}
+          curseforge-id: ${{ vars.CURSEFORGE_ID }}
+          curseforge-token: ${{ vars.CURSEFORGE_ID && secrets.CURSEFORGE_TOKEN || '' }}
+          files: ${{ steps.jars.outputs.files }}
+          name: Villager Life ${{ github.ref_name }} (${{ matrix.loader }} ${{ matrix.mc }})
+          version: ${{ github.ref_name }}+${{ matrix.mc }}-${{ matrix.loader }}
+          version-type: release
+          changelog-file: notes.md
+          loaders: ${{ matrix.loader }}
+          game-versions: ${{ matrix.mc }}
+          dependencies: ${{ matrix.loader == 'fabric' && 'fabric-api(required)' || '' }}
