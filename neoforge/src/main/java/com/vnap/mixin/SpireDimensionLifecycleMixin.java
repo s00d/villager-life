@@ -17,6 +17,16 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
  * mod's, as stable as its code.
  */
 @SuppressWarnings("unused")
+// from 26.1 an entry waits with its info until its registry is filled (only Forge warns there: NeoForge and Fabric opened the world without a word)
+//? if >=26.1 && forge {
+/*@Mixin(targets = "net.minecraft.resources.RegistryLoadTask$PendingRegistration")
+public abstract class SpireDimensionLifecycleMixin {
+	@ModifyVariable(method = "<init>", at = @At("HEAD"), argsOnly = true)
+	private static RegistrationInfo vnap$stableSpire(RegistrationInfo info, ResourceKey<?> key, com.mojang.datafixers.util.Either<?, ?> value, RegistrationInfo same) {
+		return com.vnap.Mc.id(key).getNamespace().equals(com.vnap.VillagerLife.MOD_ID) ? new RegistrationInfo(info.knownPackInfo(), Lifecycle.stable()) : info;
+	}
+}
+*///?} else {
 @Mixin(RegistryDataLoader.class)
 public abstract class SpireDimensionLifecycleMixin {
 	@ModifyVariable(method = "loadElementFromResource", at = @At("HEAD"), argsOnly = true, require = 0)
@@ -25,3 +35,4 @@ public abstract class SpireDimensionLifecycleMixin {
 		return com.vnap.Mc.id(key).getNamespace().equals(com.vnap.VillagerLife.MOD_ID) ? new RegistrationInfo(info.knownPackInfo(), Lifecycle.stable()) : info;
 	}
 }
+//?}

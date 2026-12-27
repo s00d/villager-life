@@ -145,7 +145,10 @@ def check_mixin(jar, name, src):
     targets = [t for t in targets if t]
     for target in targets:
         if not target.startswith(("net.minecraft.", "com.mojang.")):
-            continue  # another mod's class (Fabric API's): not in Minecraft's jar
+            # another mod's class (Fabric API's): not in Minecraft's jar, and a player may not have its module
+            if "@Pseudo" not in src:
+                problems.append(f"{name}: {target} is not Minecraft's and the mixin has no @Pseudo: the game stops without it")
+            continue
         text = javap(jar, target)
         if text is None:
             problems.append(f"{name}: no class {target}")
@@ -163,6 +166,8 @@ def check_mixin(jar, name, src):
                 if not cands:
                     problems.append(f"{name}: {target.split('.')[-1]}.{sel} missing")
                     continue
+                if not mdesc:
+                    cands = cands[:1]  # a bare name takes the first overload only (extractNameTags of 26.2)
                 for at in re.findall(r'target\s*=\s*"(L[^"]+)"', body):
                     owner, _, member = at[1:].partition(";")
                     mem_name = member.split("(")[0].split(":")[0]
@@ -256,7 +261,7 @@ def same(java, simple):
 
 def check_handlers(name, target, found, src):
     problems = []
-    for ann in re.finditer(r"@(Inject|WrapMethod|ModifyReturnValue)\((.*?)\)\s*(?:@\w+(?:\([^)]*\))?\s*)*(?:private|public|protected)\s+(?:static\s+)?(?:<[^>]*>\s+)?[\w.<>?\[\], @]+?\s+(vnap\$\w+)\((.*?)\)\s*\{", src, re.S):
+    for ann in re.finditer(r"@(Inject|WrapMethod|WrapOperation|ModifyReturnValue)\((.*?)\)\s*(?:@\w+(?:\([^)]*\))?\s*)*(?:private|public|protected)\s+(?:static\s+)?(?:<[^>]*>\s+)?[\w.<>?\[\], @]+?\s+(vnap\$\w+)\((.*?)\)\s*\{", src, re.S):
         kind, body, handler, params = ann.group(1), ann.group(2), ann.group(3), ann.group(4)
         meth = re.search(r"method\s*=\s*(\{[^}]*\}|\"[^\"]*\")", body)
         if not meth:
@@ -268,6 +273,8 @@ def check_handlers(name, target, found, src):
             args = types[:cut]
         elif kind == "WrapMethod":
             args = [t for t in types if t != "Operation"]
+        elif kind == "WrapOperation":
+            args = types[types.index("Operation") + 1:] if "Operation" in types else []  # the method's own, after the call's
         else:
             args = types[1:]
         for sel in re.findall(r'"([^"]+)"', meth.group(1)):

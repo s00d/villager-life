@@ -23,10 +23,18 @@ public abstract class SpireWorldDimensionsMixin {
 		if (com.vnap.Mc.id(key).getNamespace().equals(com.vnap.VillagerLife.MOD_ID)) cir.setReturnValue(Lifecycle.stable());
 	}
 
+	// from 26.1 the world's dimensions are looked for among vanilla's, not counted
+	//? if >=26.1 && forge {
+	/*@Redirect(method = "bake", at = @At(value = "INVOKE", target = "Ljava/util/Set;containsAll(Ljava/util/Collection;)Z"))
+	private boolean vnap$withTheSpire(java.util.Set<ResourceKey<LevelStem>> vanilla, java.util.Collection<ResourceKey<LevelStem>> dimensions) {
+		return dimensions.stream().allMatch(key -> vanilla.contains(key) || com.vnap.Mc.id(key).getNamespace().equals(com.vnap.VillagerLife.MOD_ID));
+	}
+	*///?} else {
 	@Redirect(method = "bake", at = @At(value = "FIELD", opcode = org.objectweb.asm.Opcodes.GETSTATIC,
 			target = "Lnet/minecraft/world/level/levelgen/WorldDimensions;VANILLA_DIMENSION_COUNT:I"), require = 0)
 	private int vnap$withTheSpire() {
 		// the overworld, the nether, the end and the spire
 		return 4;
 	}
+	//?}
 }

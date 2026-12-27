@@ -19,7 +19,7 @@ public abstract class NameTagMixin {
 	/*@org.spongepowered.asm.mixin.Shadow
 	protected abstract net.minecraft.network.chat.@org.jspecify.annotations.Nullable Component getNameTag(Entity entity);
 
-	@WrapOperation(method = "extractNameTags", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;shouldShowName(Lnet/minecraft/world/entity/Entity;D)Z"))
+	@WrapOperation(method = "extractNameTags(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/entity/state/EntityRenderState;FDD)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;shouldShowName(Lnet/minecraft/world/entity/Entity;D)Z"))
 	private boolean vnap$shown(EntityRenderer<Entity, net.minecraft.client.renderer.entity.state.EntityRenderState> renderer, Entity entity, double distance,
 			Operation<Boolean> vanilla, Entity extracted, net.minecraft.client.renderer.entity.state.EntityRenderState state, float partialTick, double tagDistance,
 			double belowDistance) {
