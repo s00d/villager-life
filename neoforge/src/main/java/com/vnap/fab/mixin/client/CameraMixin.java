@@ -58,6 +58,9 @@ public abstract class CameraMixin {
 	//? if >=26.1 {
 	/*@WrapOperation(method = "alignWithEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setRotation(FF)V", ordinal = 1))
 	private void vnap$angles(Camera camera, float yaw, float pitch, Operation<Void> vanilla, float partialTick) {
+	*///?} else if >=1.21.11 {
+	/*@WrapOperation(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setRotation(FF)V", ordinal = 1))
+	private void vnap$angles(Camera camera, float yaw, float pitch, Operation<Void> vanilla, net.minecraft.world.level.Level level, Entity entity, boolean detached, boolean reverse, float partialTick) {
 	*///?} else if >=1.21.2 {
 	/*@WrapOperation(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setRotation(FF)V", ordinal = 1))
 	private void vnap$angles(Camera camera, float yaw, float pitch, Operation<Void> vanilla, BlockGetter level, Entity entity, boolean detached, boolean reverse, float partialTick) {

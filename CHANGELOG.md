@@ -3,6 +3,16 @@
 All notable changes to Villager Life. Versions follow [Semantic Versioning](https://semver.org/);
 each Minecraft version has a jar per voice language: `villager-life-<version>+<minecraft>-<en|ru>.jar`.
 
+## [1.2.1] — 2026-12-27
+
+Fixed:
+- Forge 1.21.8 to 26.3: the game no longer crashes when the Tocsin Golem is near. Its own boss bar replaces the
+  vanilla one, and Forge failed on the replaced bar every frame, so a world saved beside the golem crashed again each
+  time it was opened. Such a world opens again with this version.
+- Forge 26.1.2 to 26.3: a world no longer opens with the "Experimental Settings" warning because of the Spire's dimension.
+- Fabric 1.21.8 to 26.3: the game starts. A mixin for the mod's own tests asked for a module of Fabric API that
+  players do not have, and two more mixins did not fit: the camera's on 1.21.11, the name tag's on 26.2 and 26.3.
+
 ## [1.2.0] — 2026-12-21
 
 **Fabric.** The mod runs on Fabric (with Fabric API) as well as NeoForge and Forge, on every Minecraft version:

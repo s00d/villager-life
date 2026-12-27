@@ -10,12 +10,15 @@ import net.minecraft.gametest.framework.GameTestInstance;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.RegistryLoadTask;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/^* The mod's game tests into the server's test registries, right after Fabric API puts its own there (before they freeze). ^/
+/^* The mod's game tests into the server's test registries, right after Fabric API puts its own there (before they freeze).
+ * That module of Fabric API is in no release bundle: without @Pseudo the missing target stopped a player's game at the start. ^/
 @SuppressWarnings("unused")
+@Pseudo
 @Mixin(targets = "net.fabricmc.fabric.impl.gametest.FabricGameTestModInitializer", remap = false)
 public abstract class GameTestRegistriesMixin {
 	@SuppressWarnings("unchecked")
@@ -41,12 +44,15 @@ import net.minecraft.gametest.framework.GameTestInstance;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.RegistryDataLoader;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/^* The mod's game tests into the server's test registries, right after Fabric API puts its own there (before they freeze). ^/
+/^* The mod's game tests into the server's test registries, right after Fabric API puts its own there (before they freeze).
+ * That module of Fabric API is in no release bundle: without @Pseudo the missing target stopped a player's game at the start. ^/
 @SuppressWarnings("unused")
+@Pseudo
 @Mixin(targets = "net.fabricmc.fabric.impl.gametest.FabricGameTestModInitializer", remap = false)
 public abstract class GameTestRegistriesMixin {
 	@SuppressWarnings("unchecked")

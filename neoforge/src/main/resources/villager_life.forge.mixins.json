@@ -15,6 +15,7 @@
     "ServerLevelTickMixin"
   ],
   "client": [
+    "client.BossBarMixin",
     "client.ClientLevelTickMixin",
     "client.EntityRendererNameTagMixin",
     "client.EntityRendererStateMixin",
