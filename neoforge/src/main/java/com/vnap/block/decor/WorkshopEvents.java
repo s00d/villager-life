@@ -56,7 +56,14 @@ public final class WorkshopEvents {
 
     /** A player opens a door under a door bell (it rings, the keeper turns), or sits on a bench with an empty hand. */
     private static void onTownBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
+        if (event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
+        // the client takes the click for done as well, or it sends the other hand's after it: the server, moving the player
+        // to the seat, answers that one with "The height limit for building is ..."
+        if (event.getLevel().isClientSide() && com.vnap.entity.Seat.free(event.getLevel(), event.getEntity(), event.getPos())) {
+            event.setCanceled(true);
+            event.setCancellationResult(com.vnap.Mc.success(true));
+        }
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
         net.minecraft.world.level.block.state.BlockState state = level.getBlockState(event.getPos());
         Player player = event.getEntity();
         if (state.getBlock() instanceof net.minecraft.world.level.block.DoorBlock && !player.isSecondaryUseActive()) {

@@ -1,12 +1,17 @@
 package com.vnap.spire;
 
+import com.vnap.Mc;
 import com.vnap.Nbt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
@@ -17,6 +22,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class SpireProgress {
 	private static final String KEY = "vnap_spire";
+	private static final String KEPT = "Kept";
 
 	private SpireProgress() {
 	}
@@ -27,6 +33,37 @@ public final class SpireProgress {
 		CompoundTag mine = Nbt.getCompound(persisted, KEY);
 		persisted.put(KEY, mine);
 		return mine;
+	}
+
+	/** Died on a floor: what it carries goes into its own saved data until it stands up again, a stopped server or not. */
+	static void keep(Player player) {
+		Inventory inventory = player.getInventory();
+		ListTag kept = new ListTag();
+		for (int i = 0; i < inventory.getContainerSize(); i++) {
+			ItemStack stack = inventory.removeItemNoUpdate(i);
+			if (stack.isEmpty()) continue;
+			CompoundTag one = new CompoundTag();
+			one.putInt("Slot", i);
+			one.put("Item", Mc.saveStack(stack, player.level().registryAccess()));
+			kept.add(one);
+		}
+		root(player).put(KEPT, kept);
+	}
+
+	static boolean keeps(Player player) {
+		return root(player).contains(KEPT);
+	}
+
+	/** {@code player} is {@code dead} standing up again: everything back in its slot. */
+	static void giveBack(Player dead, Player player) {
+		ListTag kept = Nbt.getList(root(dead), KEPT, Tag.TAG_COMPOUND);
+		for (int i = 0; i < kept.size(); i++) {
+			CompoundTag one = Nbt.getCompound(kept, i);
+			player.getInventory().setItem(Nbt.getInt(one, "Slot"), Mc.parseStackOrEmpty(player.level().registryAccess(), Nbt.getCompound(one, "Item")));
+		}
+		// both: the new body's data is the old one's, a copy of it on Fabric
+		root(dead).remove(KEPT);
+		root(player).remove(KEPT);
 	}
 
 	private static CompoundTag of(Player player, int spire) {

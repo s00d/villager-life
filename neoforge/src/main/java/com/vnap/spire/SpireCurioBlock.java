@@ -78,6 +78,11 @@ public final class SpireCurioBlock extends Block {
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(FRAME, 0));
 	}
 
+	/** The world is closing: the next one's clock is another, its curios would wait for this one's. */
+	static void clear() {
+		UNTIL.clear();
+	}
+
 	public Kind kind() {
 		return kind;
 	}

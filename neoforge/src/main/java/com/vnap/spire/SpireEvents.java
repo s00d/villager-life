@@ -3,10 +3,12 @@ package com.vnap.spire;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
@@ -27,9 +29,6 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * whose slot is gone (a restart) is taken to it again.
  */
 public final class SpireEvents {
-	// ponytail: in memory only; a server stopped while a climber lies dead loses what they carried
-	private static final java.util.Map<java.util.UUID, java.util.List<net.minecraft.world.item.ItemStack>> KEPT = new java.util.HashMap<>();
-
 	private SpireEvents() {
 	}
 
@@ -46,6 +45,7 @@ public final class SpireEvents {
 			SpireSlots.clearAll();
 			SpireGrowth.clear();
 			SpireRewards.clear();
+			SpireCurioBlock.clear();
 			com.vnap.spire.outer.Outer.clear();
 			com.vnap.mega.MegaWork.forgetAll();
 		});
@@ -62,6 +62,16 @@ public final class SpireEvents {
 		});
 		NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickBlock.class, (PlayerInteractEvent.RightClickBlock event) -> {
 			if (event.getItemStack().getItem() instanceof BucketItem && guarded(event.getEntity(), event.getLevel(), event.getPos())) event.setCanceled(true);
+		});
+		// a bucket is used on its own, whatever became of the click on the block: refused here, where it is emptied or filled
+		NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickItem.class, (PlayerInteractEvent.RightClickItem event) -> {
+			if (!(event.getItemStack().getItem() instanceof BucketItem) || !(event.getEntity() instanceof ServerPlayer player)) return;
+			if (!(player.pick(player.blockInteractionRange(), 1.0F, true) instanceof BlockHitResult hit)) return;
+			if (!guarded(player, event.getLevel(), hit.getBlockPos()) && !guarded(player, event.getLevel(), hit.getBlockPos().relative(hit.getDirection()))) return;
+			event.setCanceled(true);
+			event.setCancellationResult(InteractionResult.FAIL);
+			// the client has emptied (or filled) its own already
+			player.inventoryMenu.sendAllDataToRemote();
 		});
 		NeoForge.EVENT_BUS.addListener(EntityTeleportEvent.EnderPearl.class, (EntityTeleportEvent.EnderPearl event) -> {
 			if (SpireSlots.isSpire(event.getPlayer().level())) event.setCanceled(true);
@@ -86,20 +96,15 @@ public final class SpireEvents {
 		// a climber keeps what they carry: what fell on a floor would go with the floor
 		NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.event.entity.living.LivingDeathEvent.class, (net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) -> {
 			if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player) || !SpireSlots.isSpire(player.level())) return;
-			java.util.List<net.minecraft.world.item.ItemStack> kept = new java.util.ArrayList<>();
-			net.minecraft.world.entity.player.Inventory inventory = player.getInventory();
-			for (int i = 0; i < inventory.getContainerSize(); i++) kept.add(inventory.removeItemNoUpdate(i));
-			KEPT.put(player.getUUID(), kept);
+			SpireProgress.keep(player);
 		});
 		NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent.class, (net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent event) -> {
-			if (event.getEntity() instanceof ServerPlayer player && KEPT.containsKey(player.getUUID())) event.setCanceled(true);
+			if (event.getEntity() instanceof ServerPlayer player && SpireProgress.keeps(player)) event.setCanceled(true);
 		});
 		NeoForge.EVENT_BUS.addListener(PlayerEvent.Clone.class, (PlayerEvent.Clone event) -> {
-			if (!event.isWasDeath()) return;
-			java.util.List<net.minecraft.world.item.ItemStack> kept = KEPT.remove(event.getOriginal().getUUID());
-			if (kept == null) return;
+			if (!event.isWasDeath() || !SpireProgress.keeps(event.getOriginal())) return;
 			Player player = event.getEntity();
-			for (int i = 0; i < kept.size() && i < player.getInventory().getContainerSize(); i++) player.getInventory().setItem(i, kept.get(i));
+			SpireProgress.giveBack(event.getOriginal(), player);
 			player.experienceLevel = event.getOriginal().experienceLevel;
 			player.experienceProgress = event.getOriginal().experienceProgress;
 			player.totalExperience = event.getOriginal().totalExperience;
@@ -121,7 +126,8 @@ public final class SpireEvents {
 			}
 		});
 		NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, (PlayerEvent.PlayerLoggedInEvent event) -> {
-			if (event.getEntity() instanceof ServerPlayer player && SpireSlots.isSpire(player.level())) back(player);
+			// one saved dead waits for its respawn, before the gate
+			if (event.getEntity() instanceof ServerPlayer player && player.isAlive() && SpireSlots.isSpire(player.level())) back(player);
 		});
 		NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, (PlayerEvent.PlayerLoggedOutEvent event) -> {
 			// their untaken shares stay (SpireRewards.LEFT): the chest is marked taken already, a relog must not lose it

@@ -3,6 +3,15 @@
 All notable changes to Villager Life. Versions follow [Semantic Versioning](https://semver.org/);
 each Minecraft version has a jar per voice language: `villager-life-<version>+<minecraft>-<en|ru>.jar`.
 
+## [1.2.2] — 2027-01-01
+
+Fixed:
+- Sitting down on a stair no longer shows "The height limit for building is ...".
+- The Spire: what a climber who died on a floor carried is saved with the player. It was lost when the game was closed
+  on the death screen.
+- The Spire: a bucket no longer pours out or scoops up inside it and round its walls.
+- The Spire: a curio no longer stays dead after another world was played in the same session.
+
 ## [1.2.1] — 2026-12-27
 
 Fixed:

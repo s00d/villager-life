@@ -21,16 +21,21 @@ public final class Seat extends Entity {
 		noPhysics = true;
 	}
 
-	/** A player right-clicked a step with an empty hand: sits on it when it is a bench (a lower step, free above). */
-	public static boolean sit(ServerLevel level, Player player, BlockPos pos) {
+	/** A right click with an empty hand on a step sits the player down: a bench (a lower step, free above), near, nobody on it. */
+	public static boolean free(Level level, Player player, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
-		if (!(state.getBlock() instanceof StairBlock) || state.getValue(StairBlock.HALF) != Half.BOTTOM || player.isPassenger()
-				|| player.isSecondaryUseActive() || !player.getMainHandItem().isEmpty() || player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) > 9.0
-				|| !level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()
-				|| !level.getEntitiesOfClass(Seat.class, new net.minecraft.world.phys.AABB(pos)).isEmpty()) return false;
+		return state.getBlock() instanceof StairBlock && state.getValue(StairBlock.HALF) == Half.BOTTOM && !player.isPassenger()
+				&& !player.isSecondaryUseActive() && player.getMainHandItem().isEmpty() && player.distanceToSqr(Vec3.atCenterOf(pos)) <= 9.0
+				&& level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()
+				&& level.getEntitiesOfClass(Seat.class, new net.minecraft.world.phys.AABB(pos)).isEmpty();
+	}
+
+	/** Sits the player on the bench at {@code pos}, if it is one and {@link #free}. */
+	public static boolean sit(ServerLevel level, Player player, BlockPos pos) {
+		if (!free(level, player, pos)) return false;
 		Seat seat = com.vnap.Mc.create(VillageEntities.SEAT, level);
 		if (seat == null) return false;
-		com.vnap.Mc.snap(seat, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, state.getValue(StairBlock.FACING).getOpposite().toYRot(), 0.0F);
+		com.vnap.Mc.snap(seat, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, level.getBlockState(pos).getValue(StairBlock.FACING).getOpposite().toYRot(), 0.0F);
 		level.addFreshEntity(seat);
 		player.startRiding(seat);
 		return true;
